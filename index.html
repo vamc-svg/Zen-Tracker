@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zen-Paradigm | Project Action Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --navy:#1F3864;
+    --navy-deep:#132449;
+    --gold:#BF9000;
+    --gold-light:#E0BB3E;
+    --steel:#4472C4;
+    --paper:#F4F6FA;
+    --card:#FFFFFF;
+    --line:#C9D3E3;
+    --ink:#20293D;
+    --red:#B3362A;
+    --deepred:#7A1F1F;
+    --amber:#C98A1E;
+    --green:#2E7D4F;
+    --grey:#7C879C;
+  }
+  body.dark{
+    --paper:#141B2E;
+    --card:#1C2438;
+    --line:#2C3A56;
+    --ink:#E5E9F2;
+    --grey:#8FA0BF;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI',Arial,sans-serif;
+    background:
+      linear-gradient(var(--paper),var(--paper)),
+      repeating-linear-gradient(0deg, rgba(31,56,100,0.05) 0 1px, transparent 1px 32px),
+      repeating-linear-gradient(90deg, rgba(31,56,100,0.05) 0 1px, transparent 1px 32px);
+    color:var(--ink);
+    min-height:100vh;
+    transition:background 0.2s, color 0.2s;
+  }
+
+  header{
+    background:var(--navy);
+    border-bottom:6px solid var(--gold);
+    color:#fff;
+    padding:18px 28px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  header .brand{display:flex;align-items:center;gap:14px;}
+  header .brand .logo-badge{background:#fff;padding:6px 10px;border-radius:6px;display:flex;align-items:center;}
+  header .brand h1{font-family:Georgia,'Times New Roman',serif;font-size:1.5rem;letter-spacing:1px;margin:0;}
+  header .brand span{font-size:0.75rem;color:var(--gold-light);letter-spacing:2px;text-transform:uppercase;}
+  .titleblock{display:flex;gap:0;border:1px solid var(--gold);font-size:0.72rem;flex-wrap:wrap;}
+  .titleblock div{padding:6px 12px;border-right:1px solid var(--gold);}
+  .titleblock div:last-child{border-right:none;}
+  .titleblock .k{color:var(--gold-light);text-transform:uppercase;letter-spacing:1px;display:block;font-size:0.62rem;}
+  .titleblock .v{font-weight:600;}
+  .header-controls{display:flex;gap:10px;align-items:center;}
+  .icon-btn{
+    background:rgba(255,255,255,0.1);
+    border:1px solid var(--gold);
+    color:#fff;
+    padding:7px 12px;
+    border-radius:4px;
+    cursor:pointer;
+    font-size:0.75rem;
+  }
+  .icon-btn:hover{background:rgba(255,255,255,0.2);}
+  select.acting-as{
+    background:rgba(255,255,255,0.1);
+    border:1px solid var(--gold);
+    color:#fff;
+    padding:6px 10px;
+    border-radius:4px;
+    font-size:0.75rem;
+  }
+
+  nav{display:flex;background:var(--navy-deep);padding:0 28px;gap:2px;overflow-x:auto;}
+  nav button{
+    background:transparent;border:none;color:#c7d2e8;padding:12px 16px;font-size:0.8rem;
+    letter-spacing:0.4px;cursor:pointer;border-bottom:3px solid transparent;transition:all 0.15s;white-space:nowrap;
+  }
+  nav button:hover{color:#fff;}
+  nav button.active{color:#fff;border-bottom:3px solid var(--gold);}
+
+  main{padding:26px 28px 60px;max-width:1400px;margin:0 auto;}
+  .hidden{display:none !important;}
+
+  /* Notifications */
+  .notif-bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;}
+  .notif-chip{
+    background:#FDECEA;border:1px solid var(--red);color:var(--red);
+    padding:8px 14px;border-radius:6px;font-size:0.8rem;font-weight:600;
+    display:flex;align-items:center;gap:6px;
+  }
+  .notif-chip.amber{background:#FFF3DE;border-color:var(--amber);color:var(--amber);}
+  .notif-chip.ok{background:#E8F5EC;border-color:var(--green);color:var(--green);}
+
+  /* Stats + health */
+  .stats-row{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:24px;}
+  .stat-card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:6px;padding:16px 18px;}
+  .stat-card.overdue{border-top-color:var(--red);}
+  .stat-card .num{font-size:2rem;font-weight:700;color:var(--navy);}
+  body.dark .stat-card .num{color:var(--gold-light);}
+  .stat-card.overdue .num{color:var(--red);}
+  .stat-card .lbl{font-size:0.75rem;color:var(--grey);text-transform:uppercase;letter-spacing:1px;margin-top:4px;}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px;margin-bottom:24px;}
+  .panel h2{font-family:Georgia,serif;color:var(--navy);font-size:1.1rem;margin:0 0 16px;display:flex;align-items:center;gap:8px;}
+  body.dark .panel h2{color:var(--gold-light);}
+  .panel h2::before{content:"";width:10px;height:10px;background:var(--gold);display:inline-block;}
+
+  table{width:100%;border-collapse:collapse;font-size:0.83rem;}
+  thead th{background:var(--navy);color:#fff;text-align:left;padding:9px 11px;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.5px;}
+  tbody td{padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  tbody tr:hover{background:rgba(68,114,196,0.06);}
+
+  .health-bar-wrap{background:var(--line);border-radius:6px;height:10px;width:100px;overflow:hidden;}
+  .health-bar{height:100%;background:var(--green);}
+  .health-bar.mid{background:var(--amber);}
+  .health-bar.low{background:var(--red);}
+
+  .charts-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:28px;}
+  .chart-box{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;}
+  .chart-box h3{margin:0 0 10px;font-size:0.78rem;text-transform:uppercase;letter-spacing:1px;color:var(--navy);border-bottom:2px solid var(--gold);padding-bottom:6px;}
+  body.dark .chart-box h3{color:var(--gold-light);}
+  .chart-box canvas{max-height:200px;}
+
+  .form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:end;margin-bottom:10px;}
+  .form-grid label{display:block;font-size:0.66rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--grey);margin-bottom:4px;}
+  .form-grid input, .form-grid select, .form-grid textarea{
+    width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:4px;font-size:0.83rem;
+    font-family:inherit;background:var(--card);color:var(--ink);
+  }
+  .form-grid input:focus, .form-grid select:focus{outline:none;border-color:var(--gold);}
+  .btn-add{background:var(--navy);color:#fff;border:none;padding:9px 20px;border-radius:4px;cursor:pointer;font-size:0.85rem;font-weight:600;white-space:nowrap;}
+  .btn-add:hover{background:var(--navy-deep);}
+  .btn-secondary{background:#fff;border:1px solid var(--line);color:var(--grey);padding:8px 14px;border-radius:4px;cursor:pointer;font-size:0.8rem;}
+  body.dark .btn-secondary{background:var(--card);}
+
+  .badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:0.7rem;font-weight:600;color:#fff;}
+  .prio-High{background:var(--red);}
+  .prio-Medium{background:var(--amber);}
+  .prio-Low{background:var(--green);}
+  .prio-Urgent{background:var(--deepred);}
+  .status-select{padding:5px 8px;border-radius:4px;border:1px solid var(--line);font-size:0.76rem;font-weight:600;background:var(--card);color:var(--ink);}
+  .status-Open{background:#FDECEA;color:var(--red);border-color:var(--red);}
+  .status-In\ Progress{background:#FFF3DE;color:var(--amber);border-color:var(--amber);}
+  .status-Completed{background:#E8F5EC;color:var(--green);border-color:var(--green);}
+  .status-On\ Hold{background:#EEF0F4;color:var(--grey);border-color:var(--grey);}
+  .status-Cancelled{background:#F0F0F0;color:#9099A8;border-color:#9099A8;text-decoration:line-through;}
+  .task-completed{text-decoration:line-through;color:var(--grey);}
+  .days-left{font-weight:700;}
+  .days-left.overdue{color:var(--red);}
+  .days-left.today{color:var(--amber);}
+  .days-left.ok{color:var(--green);}
+
+  .progress-cell{display:flex;align-items:center;gap:6px;}
+  .progress-track{background:var(--line);border-radius:6px;height:8px;width:70px;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--steel);}
+  .progress-input{width:46px;padding:3px 4px;border:1px solid var(--line);border-radius:3px;font-size:0.72rem;background:var(--card);color:var(--ink);}
+
+  .del-btn{background:none;border:none;color:var(--red);cursor:pointer;font-size:1rem;}
+  .empty-state{text-align:center;padding:40px;color:var(--grey);}
+  .attach-link{color:var(--steel);text-decoration:none;font-size:0.9rem;}
+  .details-toggle{background:none;border:none;color:var(--steel);cursor:pointer;font-size:0.72rem;text-decoration:underline;padding:0;}
+  .detail-row td{background:var(--paper);font-size:0.78rem;color:var(--grey);padding:8px 14px;}
+  .detail-row .dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  .detail-row .dgrid b{color:var(--ink);display:block;font-size:0.68rem;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px;}
+
+  /* Calendar (unchanged core) */
+  .cal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+  .cal-header h2{font-family:Georgia,serif;color:var(--navy);margin:0;}
+  body.dark .cal-header h2{color:var(--gold-light);}
+  .cal-nav button{background:var(--navy);color:#fff;border:none;padding:6px 14px;border-radius:4px;cursor:pointer;margin-left:6px;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+  .cal-day-name{text-align:center;font-size:0.7rem;text-transform:uppercase;color:var(--grey);letter-spacing:1px;padding-bottom:6px;}
+  .cal-cell{min-height:90px;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px;font-size:0.72rem;}
+  .cal-cell.empty{background:transparent;border:none;}
+  .cal-cell .day-num{font-weight:700;color:var(--navy);margin-bottom:4px;}
+  body.dark .cal-cell .day-num{color:var(--gold-light);}
+  .cal-cell.today{border:2px solid var(--gold);}
+  .cal-task{background:var(--paper);border-left:3px solid var(--steel);padding:2px 5px;margin-bottom:3px;border-radius:2px;font-size:0.68rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  .cal-task.prio-High-b{border-left-color:var(--red);}
+  .cal-task.prio-Medium-b{border-left-color:var(--amber);}
+  .cal-task.prio-Low-b{border-left-color:var(--green);}
+  .cal-task.prio-Urgent-b{border-left-color:var(--deepred);}
+
+  /* Weekly Planner */
+  .planner-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  .planner-col{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;}
+  .planner-col h3{margin:0 0 10px;font-size:0.8rem;text-transform:uppercase;letter-spacing:1px;padding-bottom:8px;border-bottom:2px solid var(--gold);color:var(--navy);}
+  body.dark .planner-col h3{color:var(--gold-light);}
+  .planner-item{padding:8px 10px;border-radius:4px;background:var(--paper);margin-bottom:8px;font-size:0.8rem;border-left:3px solid var(--steel);}
+  .planner-item .pi-meta{font-size:0.68rem;color:var(--grey);margin-top:3px;}
+  .planner-empty{color:var(--grey);font-size:0.78rem;font-style:italic;}
+
+  /* Gantt */
+  .gantt-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;}
+  .gantt-row{display:flex;border-bottom:1px solid var(--line);}
+  .gantt-label{flex:0 0 220px;padding:8px 10px;font-size:0.76rem;background:var(--paper);border-right:2px solid var(--line);position:sticky;left:0;}
+  .gantt-label b{display:block;color:var(--navy);}
+  body.dark .gantt-label b{color:var(--gold-light);}
+  .gantt-track{position:relative;height:36px;}
+  .gantt-bar{position:absolute;top:7px;height:22px;border-radius:4px;font-size:0.66rem;color:#fff;display:flex;align-items:center;padding:0 6px;overflow:hidden;white-space:nowrap;}
+  .gantt-ruler{display:flex;position:sticky;top:0;background:var(--navy);color:#fff;}
+  .gantt-ruler .gantt-label{background:var(--navy);border-right:2px solid var(--gold);}
+  .gantt-daycell{flex:0 0 26px;text-align:center;font-size:0.6rem;padding:8px 0;border-right:1px solid rgba(255,255,255,0.1);}
+  .gantt-today-line{position:absolute;top:0;bottom:0;width:2px;background:var(--gold);}
+
+  .footer-note{text-align:center;color:var(--grey);font-size:0.72rem;margin-top:30px;letter-spacing:0.5px;}
+
+  @media print{
+    header, nav, .no-print{display:none !important;}
+    body{background:#fff;}
+    main section.hidden{display:none !important;}
+  }
+  @media (max-width:900px){
+    .stats-row{grid-template-columns:repeat(2,1fr) !important;}
+    .charts-row{grid-template-columns:1fr;}
+    .form-grid{grid-template-columns:1fr 1fr;}
+    .planner-grid{grid-template-columns:1fr 1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><div class="logo-badge"><img src="data:image/png;base64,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" alt="Zen Consultech Pvt Ltd" style="height:44px;width:auto;display:block;"></div><span>Project Action Tracker</span></div>
+  <div class="titleblock">
+    <div><span class="k">Date</span><span class="v" id="todayDate">--</span></div>
+    <div><span class="k">Open Tasks</span><span class="v" id="tbOpen">0</span></div>
+    <div><span class="k">Overdue</span><span class="v" id="tbOverdue">0</span></div>
+    <div><span class="k">Storage</span><span class="v" id="storageBadge">●</span></div>
+  </div>
+  <div class="header-controls no-print">
+    <select class="acting-as" id="actingAs" onchange="setActingAs(this.value)">
+      <option value="">Acting as: —</option>
+      <option>Vamsi</option><option>Rohit</option><option>Gopal</option><option>Rambabu</option>
+      <option>Satish</option><option>Pavan</option><option>Khayyum</option><option>Mahesh</option>
+      <option>Swathi</option><option>Zubair</option><option>Sharon</option><option>Pradeep</option>
+      <option>Vijay</option><option>Tirupathi</option>
+    </select>
+    <button class="icon-btn" onclick="toggleDark()">◐ Dark Mode</button>
+  </div>
+</header>
+
+<nav>
+  <button class="active" data-tab="dashboard">Dashboard</button>
+  <button data-tab="tasks">Tasks</button>
+  <button data-tab="planner">Weekly Planner</button>
+  <button data-tab="timeline">Timeline</button>
+  <button data-tab="calendar">Month View</button>
+  <button data-tab="director">Director View</button>
+</nav>
+
+<main>
+
+  <!-- DASHBOARD -->
+  <section id="tab-dashboard">
+    <div class="notif-bar no-print" id="notifBar"></div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="num" id="statTotal">0</div><div class="lbl">Total Tasks</div></div>
+      <div class="stat-card"><div class="num" id="statOpen">0</div><div class="lbl">Open</div></div>
+      <div class="stat-card"><div class="num" id="statProgress">0</div><div class="lbl">In Progress</div></div>
+      <div class="stat-card"><div class="num" id="statDone">0</div><div class="lbl">Completed</div></div>
+      <div class="stat-card" style="border-top-color:var(--amber);"><div class="num" id="statDueToday" style="color:var(--amber);">0</div><div class="lbl">Due Today</div></div>
+      <div class="stat-card overdue"><div class="num" id="statOverdue">0</div><div class="lbl">Overdue</div></div>
+    </div>
+
+    <div class="panel">
+      <h2>Project Health</h2>
+      <table>
+        <thead><tr><th>Division</th><th>Project</th><th>% Complete</th><th>Pending</th><th>Overdue</th><th>Next Deadline</th></tr></thead>
+        <tbody id="healthTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-box"><h3>Status Distribution</h3><canvas id="chartStatus"></canvas></div>
+      <div class="chart-box"><h3>Priority Breakdown</h3><canvas id="chartPriority"></canvas></div>
+      <div class="chart-box"><h3>Workload by Assignee</h3><canvas id="chartAssignee"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <h2>Team Workload</h2>
+      <table>
+        <thead><tr><th>Engineer</th><th>Pending</th><th>Overdue</th><th>Completed</th></tr></thead>
+        <tbody id="teamTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TASKS -->
+  <section id="tab-tasks" class="hidden">
+    <div class="panel no-print">
+      <h2>Add New Task</h2>
+      <div style="margin-bottom:14px;">
+        <button class="btn-add" style="background:var(--gold);color:var(--navy-deep);" onclick="loadAllDivisions()">🔄 Load Consolidated 4-Division Tracker (264 points, replaces all data)</button>
+        <button class="btn-secondary" onclick="exportExcel()">⬇ Export Excel</button>
+        <button class="btn-secondary" onclick="window.print()">🖨 Print / Export PDF</button>
+      </div>
+      <div class="form-grid">
+        <div><label>Task</label><input type="text" id="inTask" placeholder="e.g. Review HVAC BOQ"></div>
+        <div><label>Division</label>
+          <select id="inDivision" onchange="populateProjectDropdownForDivision()">
+            <option>Pharma</option><option>Chemicals</option><option>FMCG</option><option>General</option>
+          </select>
+        </div>
+        <div><label>Project</label>
+          <select id="inProject"></select>
+        </div>
+        <div><label>Discipline</label>
+          <select id="inDiscipline">
+            <option>Architecture</option><option>Civil</option><option>Structural</option>
+            <option>HVAC</option><option>Electrical</option><option>Fire Fighting</option>
+            <option>PHE</option><option>Utility</option><option>Automation</option>
+            <option>Process</option><option>Coordination</option><option>Other</option>
+          </select>
+        </div>
+        <div><label>Assignee</label>
+          <select id="inAssignee">
+            <option>Vamsi</option><option>Rohit</option><option>Gopal</option><option>Rambabu</option>
+            <option>Satish</option><option>Pavan</option><option>Khayyum</option><option>Mahesh</option>
+            <option>Swathi</option><option>Zubair</option><option>Sharon</option><option>Pradeep</option>
+            <option>Vijay</option><option>Tirupathi</option><option>Ramesh</option><option>Atul (Client)</option>
+          </select>
+        </div>
+        <div><label>Priority</label>
+          <select id="inPriority"><option>Urgent</option><option>High</option><option selected>Medium</option><option>Low</option></select>
+        </div>
+        <div><label>Start Date</label><input type="date" id="inStart"></div>
+        <div><label>Deadline</label><input type="date" id="inDeadline"></div>
+        <div><label>Progress %</label><input type="number" id="inProgress" min="0" max="100" value="0"></div>
+        <div><label>Meeting Ref</label><input type="text" id="inMeeting" placeholder="e.g. MoM 01-Jul-2026"></div>
+        <div><label>Attachment Link</label><input type="text" id="inAttach" placeholder="Drive/OneDrive URL"></div>
+        <div style="grid-column:span 2;"><label>Discussion / Notes</label><input type="text" id="inNotes" placeholder="Optional"></div>
+        <div style="grid-column:span 2;"><label>Decision</label><input type="text" id="inDecision" placeholder="Optional"></div>
+      </div>
+      <button class="btn-add" onclick="addTask()">+ Add Task</button>
+    </div>
+
+    <div class="panel">
+      <h2>All Tasks</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:end;" class="no-print">
+        <div><label style="display:block;font-size:0.68rem;text-transform:uppercase;color:var(--grey);margin-bottom:4px;">Division</label>
+          <select id="filterDivision" onchange="renderTable()" style="padding:7px 10px;border:1px solid var(--line);border-radius:4px;font-size:0.8rem;background:var(--card);color:var(--ink);">
+            <option value="">All Divisions</option><option>Pharma</option><option>Chemicals</option><option>FMCG</option><option>General</option>
+          </select>
+        </div>
+        <div><label style="display:block;font-size:0.68rem;text-transform:uppercase;color:var(--grey);margin-bottom:4px;">Project</label>
+          <select id="filterProject" onchange="renderTable()" style="padding:7px 10px;border:1px solid var(--line);border-radius:4px;font-size:0.8rem;background:var(--card);color:var(--ink);"><option value="">All Projects</option></select>
+        </div>
+        <div><label style="display:block;font-size:0.68rem;text-transform:uppercase;color:var(--grey);margin-bottom:4px;">Discipline</label>
+          <select id="filterDiscipline" onchange="renderTable()" style="padding:7px 10px;border:1px solid var(--line);border-radius:4px;font-size:0.8rem;background:var(--card);color:var(--ink);"><option value="">All Disciplines</option></select>
+        </div>
+        <div><label style="display:block;font-size:0.68rem;text-transform:uppercase;color:var(--grey);margin-bottom:4px;">Assignee</label>
+          <select id="filterAssignee" onchange="renderTable()" style="padding:7px 10px;border:1px solid var(--line);border-radius:4px;font-size:0.8rem;background:var(--card);color:var(--ink);"><option value="">All Assignees</option></select>
+        </div>
+        <div><label style="display:block;font-size:0.68rem;text-transform:uppercase;color:var(--grey);margin-bottom:4px;">Status</label>
+          <select id="filterStatus" onchange="renderTable()" style="padding:7px 10px;border:1px solid var(--line);border-radius:4px;font-size:0.8rem;background:var(--card);color:var(--ink);">
+            <option value="">All Statuses</option><option>Open</option><option>In Progress</option><option>Completed</option><option>On Hold</option><option>Cancelled</option>
+          </select>
+        </div>
+        <div><label style="display:block;font-size:0.68rem;text-transform:uppercase;color:var(--grey);margin-bottom:4px;">Priority</label>
+          <select id="filterPriority" onchange="renderTable()" style="padding:7px 10px;border:1px solid var(--line);border-radius:4px;font-size:0.8rem;background:var(--card);color:var(--ink);">
+            <option value="">All Priorities</option><option>Urgent</option><option>High</option><option>Medium</option><option>Low</option>
+          </select>
+        </div>
+        <div style="flex:1;min-width:180px;"><label style="display:block;font-size:0.68rem;text-transform:uppercase;color:var(--grey);margin-bottom:4px;">Search (task, drawing no., notes)</label>
+          <input type="text" id="filterSearch" oninput="renderTable()" placeholder="e.g. 23P04-MEC-101, HVAC, Pump Room" style="width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:4px;font-size:0.8rem;background:var(--card);color:var(--ink);">
+        </div>
+        <button class="btn-secondary" onclick="clearFilters()">Clear Filters</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Task</th><th>Division</th><th>Project</th><th>Discipline</th><th>Assignee</th><th>Priority</th><th>Deadline</th><th>Days Left</th><th>Progress</th><th>Status</th><th class="no-print"></th></tr>
+        </thead>
+        <tbody id="taskTableBody"></tbody>
+      </table>
+      <div id="emptyState" class="empty-state hidden">No tasks yet. Add your first task above.</div>
+    </div>
+  </section>
+
+  <!-- WEEKLY PLANNER -->
+  <section id="tab-planner" class="hidden">
+    <div class="panel">
+      <h2>Weekly Planner</h2>
+      <div class="planner-grid">
+        <div class="planner-col"><h3>Today</h3><div id="plannerToday"></div></div>
+        <div class="planner-col"><h3>Tomorrow</h3><div id="plannerTomorrow"></div></div>
+        <div class="planner-col"><h3>This Week</h3><div id="plannerWeek"></div></div>
+        <div class="planner-col"><h3>Overdue</h3><div id="plannerOverdue"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TIMELINE / GANTT -->
+  <section id="tab-timeline" class="hidden">
+    <div class="panel">
+      <h2>Timeline</h2>
+      <div style="margin-bottom:14px;">
+        <label style="font-size:0.68rem;text-transform:uppercase;color:var(--grey);margin-right:8px;">Project</label>
+        <select id="ganttProject" onchange="renderGantt()" style="padding:7px 10px;border:1px solid var(--line);border-radius:4px;font-size:0.8rem;background:var(--card);color:var(--ink);"></select>
+        <span style="font-size:0.75rem;color:var(--grey);margin-left:10px;">Bars run from Start Date to Deadline. Tasks without a Start Date default to 5 days before the deadline.</span>
+      </div>
+      <div class="gantt-wrap" id="ganttWrap"></div>
+    </div>
+  </section>
+
+  <!-- CALENDAR -->
+  <section id="tab-calendar" class="hidden">
+    <div class="panel">
+      <div class="cal-header">
+        <h2 id="calTitle">Month</h2>
+        <div style="display:flex;gap:12px;align-items:center;">
+          <select id="calProjectFilter" onchange="renderCalendar()" style="padding:6px 10px;border:1px solid var(--line);border-radius:4px;font-size:0.78rem;background:var(--card);color:var(--ink);"><option value="">All Projects</option></select>
+          <div class="cal-nav"><button onclick="changeMonth(-1)">‹ Prev</button><button onclick="changeMonth(1)">Next ›</button></div>
+        </div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+  </section>
+
+  <!-- DIRECTOR VIEW -->
+  <section id="tab-director" class="hidden">
+    <div class="panel">
+      <h2>Portfolio Health</h2>
+      <table>
+        <thead><tr><th>Division</th><th>Project</th><th>% Complete</th><th>Pending</th><th>Overdue</th><th>Next Deadline</th></tr></thead>
+        <tbody id="directorHealthBody"></tbody>
+      </table>
+      <p style="font-size:0.75rem;color:var(--grey);margin-top:10px;">Revenue, profit margin, and billing status aren't tracked in this tool yet — plug those in from your Fee Tracker if you'd like them added here.</p>
+    </div>
+    <div class="panel">
+      <h2>Resource Loading</h2>
+      <table>
+        <thead><tr><th>Engineer</th><th>Pending</th><th>Overdue</th><th>Completed</th></tr></thead>
+        <tbody id="directorTeamBody"></tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h2>Upcoming Deliverables (Next 7 Days)</h2>
+      <table>
+        <thead><tr><th>Task</th><th>Project</th><th>Assignee</th><th>Deadline</th></tr></thead>
+        <tbody id="directorUpcomingBody"></tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h2>Today's Meetings</h2>
+      <table>
+        <thead><tr><th>Task</th><th>Project</th><th>Meeting Ref</th><th>Decision</th></tr></thead>
+        <tbody id="directorMeetingsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="footer-note">ZEN CONSULTECH PVT. LTD. — INTERNAL PROJECT PLANNING TOOL<br><span style="font-size:0.68rem;">Note: task data here is shared — anyone who has this link can view and edit it. "Acting as" is for attribution only, not a security login.</span></div>
+</main>
+
+<script>
+let tasks = [];
+let currentMonth = new Date().getMonth();
+let currentYear = new Date().getFullYear();
+let charts = {};
+let actingAs = '';
+
+// ---------- STORAGE ----------
+const hasCloudStorage = (typeof window.storage !== 'undefined' && window.storage !== null);
+let storageMode = 'checking';
+
+async function loadTasks(){
+  if(hasCloudStorage){
+    try{
+      const res = await window.storage.get('zen-tasks', true);
+      tasks = res ? JSON.parse(res.value) : [];
+      storageMode = 'cloud';
+    }catch(e){
+      tasks = loadFromLocalStorage();
+      storageMode = 'local';
+    }
+  } else {
+    tasks = loadFromLocalStorage();
+    storageMode = 'local';
+  }
+  updateStorageBadge();
+  render();
+}
+async function saveTasks(){
+  if(hasCloudStorage){
+    try{ await window.storage.set('zen-tasks', JSON.stringify(tasks), true); return; }
+    catch(e){ console.error('Cloud save failed, falling back to localStorage', e); }
+  }
+  saveToLocalStorage();
+}
+function loadFromLocalStorage(){
+  try{ const raw = localStorage.getItem('zen-tasks'); return raw ? JSON.parse(raw) : []; }
+  catch(e){ return []; }
+}
+function saveToLocalStorage(){
+  try{ localStorage.setItem('zen-tasks', JSON.stringify(tasks)); }
+  catch(e){ alert('Could not save changes. Try a normal (non-incognito) browser window, or use this tracker inside the Claude chat instead.'); }
+}
+function updateStorageBadge(){
+  const badge = document.getElementById('storageBadge');
+  if(!badge) return;
+  if(storageMode === 'cloud'){ badge.textContent = '● Shared — live for everyone with this link'; badge.style.color = '#BF9000'; }
+  else { badge.textContent = '● Saved only in this browser'; badge.style.color = '#8fd19e'; }
+}
+
+function setActingAs(name){ actingAs = name; }
+
+function toggleDark(){ document.body.classList.toggle('dark'); }
+
+// ---------- TABS ----------
+document.querySelectorAll('nav button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+    document.getElementById('tab-'+btn.dataset.tab).classList.remove('hidden');
+    if(btn.dataset.tab === 'calendar') renderCalendar();
+    if(btn.dataset.tab === 'timeline') renderGantt();
+    if(btn.dataset.tab === 'planner') renderPlanner();
+    if(btn.dataset.tab === 'director') renderDirector();
+  });
+});
+
+// ---------- DATE HELPERS ----------
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function addDays(dateStr, n){ const d=new Date(dateStr); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function daysUntil(dateStr){ const today=new Date(); today.setHours(0,0,0,0); const target=new Date(dateStr); target.setHours(0,0,0,0); return Math.round((target-today)/(1000*60*60*24)); }
+function diffDaysBetween(a,b){ return Math.round((new Date(b)-new Date(a))/(1000*60*60*24)); }
+
+function updateDate(){ document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+updateDate();
+setInterval(updateDate, 60000);
+
+// ---------- FIELD FALLBACKS (for tasks saved before new fields existed) ----------
+function getDiscipline(t){ return t.discipline || 'General'; }
+function getStartDate(t){ return t.startDate || addDays(t.deadline, -5); }
+function getProgress(t){
+  if(typeof t.progress === 'number') return t.progress;
+  return {Open:0,'In Progress':40,Completed:100,'On Hold':20,Cancelled:0}[t.status] ?? 0;
+}
+
+// ---------- TASK OPS ----------
+function populateProjectDropdownForDivision(){
+  const divSel = document.getElementById('inDivision');
+  const projSel = document.getElementById('inProject');
+  const division = divSel.value;
+  const projects = (typeof PROJECTS_BY_DIVISION !== 'undefined' && PROJECTS_BY_DIVISION[division]) || [];
+  projSel.innerHTML = projects.map(p=>`<option>${p}</option>`).join('') + '<option>Other</option>';
+}
+
+function getDivision(t){
+  if(t.division) return t.division;
+  // fallback for legacy tasks saved before Division existed — infer from project
+  if(typeof PROJECTS_BY_DIVISION !== 'undefined'){
+    for(const [div, projects] of Object.entries(PROJECTS_BY_DIVISION)){
+      if(projects.includes(t.project)) return div;
+    }
+  }
+  return 'FMCG';
+}
+
+function addTask(){
+  const task = document.getElementById('inTask').value.trim();
+  const division = document.getElementById('inDivision').value;
+  const project = document.getElementById('inProject').value;
+  const discipline = document.getElementById('inDiscipline').value;
+  const assignee = document.getElementById('inAssignee').value;
+  const priority = document.getElementById('inPriority').value;
+  const startDate = document.getElementById('inStart').value;
+  const deadline = document.getElementById('inDeadline').value;
+  const progress = parseInt(document.getElementById('inProgress').value) || 0;
+  const meetingRef = document.getElementById('inMeeting').value.trim();
+  const attachmentLink = document.getElementById('inAttach').value.trim();
+  const notes = document.getElementById('inNotes').value.trim();
+  const decision = document.getElementById('inDecision').value.trim();
+
+  if(!task){ alert('Please enter a task description.'); return; }
+  if(!deadline){ alert('Please select a deadline.'); return; }
+
+  tasks.push({
+    id: Date.now().toString(), task, division, project, discipline, assignee, priority,
+    startDate: startDate || addDays(deadline,-5), deadline, progress,
+    meetingRef, attachmentLink, notes, decision,
+    status: 'Open', lastEditedBy: actingAs
+  });
+  document.getElementById('inTask').value='';
+  document.getElementById('inStart').value='';
+  document.getElementById('inDeadline').value='';
+  document.getElementById('inProgress').value='0';
+  document.getElementById('inMeeting').value='';
+  document.getElementById('inAttach').value='';
+  document.getElementById('inNotes').value='';
+  document.getElementById('inDecision').value='';
+  saveTasks();
+  render();
+}
+
+function deleteTask(id){ tasks = tasks.filter(t=>t.id!==id); saveTasks(); render(); }
+
+function updateStatus(id, status){
+  const t = tasks.find(t=>t.id===id);
+  if(t){ t.status = status; t.lastEditedBy = actingAs; if(status==='Completed') t.progress = 100; }
+  saveTasks(); render();
+}
+function updateProgress(id, val){
+  const t = tasks.find(t=>t.id===id);
+  let v = parseInt(val); if(isNaN(v)) v=0; if(v<0)v=0; if(v>100)v=100;
+  if(t){ t.progress = v; t.lastEditedBy = actingAs; if(v===100 && t.status!=='Cancelled') t.status='Completed'; }
+  saveTasks(); render();
+}
+
+function isOverdue(t){
+  if(t.status==='Completed' || t.status==='Cancelled') return false;
+  const today = new Date(); today.setHours(0,0,0,0);
+  return new Date(t.deadline) < today;
+}
+function isDueToday(t){
+  if(t.status==='Completed' || t.status==='Cancelled') return false;
+  return daysUntil(t.deadline) === 0;
+}
+function isPending(t){ return t.status!=='Completed' && t.status!=='Cancelled'; }
+
+// ---------- RENDER ----------
+function render(){
+  renderTable();
+  renderStats();
+  renderCharts();
+  renderHealthTable();
+  renderTeamTable();
+  renderNotifications();
+}
+
+let expandedRows = new Set();
+function toggleDetails(id){
+  if(expandedRows.has(id)) expandedRows.delete(id); else expandedRows.add(id);
+  renderTable();
+}
+
+function clearFilters(){
+  ['filterProject','filterAssignee','filterStatus','filterPriority','filterDiscipline'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('filterSearch').value='';
+  renderTable();
+}
+
+function populateFilterOptions(){
+  const projectSel = document.getElementById('filterProject');
+  const assigneeSel = document.getElementById('filterAssignee');
+  const discSel = document.getElementById('filterDiscipline');
+  const curProject = projectSel.value, curAssignee = assigneeSel.value, curDisc = discSel.value;
+
+  const projects = [...new Set(tasks.map(t=>t.project))].sort();
+  const assignees = [...new Set(tasks.map(t=>t.assignee))].sort();
+  const disciplines = [...new Set(tasks.map(t=>getDiscipline(t)))].sort();
+
+  projectSel.innerHTML = '<option value="">All Projects</option>' + projects.map(p=>`<option value="${escapeHtml(p)}" ${p===curProject?'selected':''}>${escapeHtml(p)}</option>`).join('');
+  assigneeSel.innerHTML = '<option value="">All Assignees</option>' + assignees.map(a=>`<option value="${escapeHtml(a)}" ${a===curAssignee?'selected':''}>${escapeHtml(a)}</option>`).join('');
+  discSel.innerHTML = '<option value="">All Disciplines</option>' + disciplines.map(d=>`<option value="${escapeHtml(d)}" ${d===curDisc?'selected':''}>${escapeHtml(d)}</option>`).join('');
+}
+
+function renderTable(){
+  populateFilterOptions();
+  const tbody = document.getElementById('taskTableBody');
+  tbody.innerHTML = '';
+
+  const fDivision = document.getElementById('filterDivision').value;
+  const fProject = document.getElementById('filterProject').value;
+  const fAssignee = document.getElementById('filterAssignee').value;
+  const fStatus = document.getElementById('filterStatus').value;
+  const fPriority = document.getElementById('filterPriority').value;
+  const fDiscipline = document.getElementById('filterDiscipline').value;
+  const fSearch = document.getElementById('filterSearch').value.toLowerCase().trim();
+
+  let filtered = tasks.filter(t=>{
+    if(fDivision && getDivision(t)!==fDivision) return false;
+    if(fProject && t.project!==fProject) return false;
+    if(fAssignee && t.assignee!==fAssignee) return false;
+    if(fStatus && t.status!==fStatus) return false;
+    if(fPriority && t.priority!==fPriority) return false;
+    if(fDiscipline && getDiscipline(t)!==fDiscipline) return false;
+    if(fSearch){
+      const hay = (t.task+' '+(t.notes||'')+' '+(t.decision||'')+' '+(t.meetingRef||'')).toLowerCase();
+      if(!hay.includes(fSearch)) return false;
+    }
+    return true;
+  });
+
+  const sorted = [...filtered].sort((a,b)=> new Date(a.deadline) - new Date(b.deadline));
+  const emptyEl = document.getElementById('emptyState');
+  if(sorted.length===0){
+    emptyEl.classList.remove('hidden');
+    emptyEl.textContent = tasks.length===0 ? 'No tasks yet. Add your first task above.' : 'No tasks match the current filters.';
+  } else { emptyEl.classList.add('hidden'); }
+
+  sorted.forEach(t=>{
+    const tr = document.createElement('tr');
+    const deadlineFmt = new Date(t.deadline).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    const dl = daysUntil(t.deadline);
+    let daysLeftHtml;
+    if(t.status==='Completed' || t.status==='Cancelled') daysLeftHtml = '—';
+    else if(dl < 0) daysLeftHtml = `<span class="days-left overdue">${Math.abs(dl)}d overdue</span>`;
+    else if(dl === 0) daysLeftHtml = `<span class="days-left today">Due today</span>`;
+    else daysLeftHtml = `<span class="days-left ok">${dl}d left</span>`;
+
+    const taskClass = t.status==='Completed' ? 'task-completed' : '';
+    const prog = getProgress(t);
+    const progColor = prog>=100?'var(--green)':(prog>=50?'var(--steel)':'var(--amber)');
+
+    tr.innerHTML = `
+      <td class="${taskClass}">
+        <button class="details-toggle" onclick="toggleDetails('${t.id}')">${escapeHtml(t.task)}</button>
+        ${t.attachmentLink ? `<a class="attach-link" href="${escapeHtml(t.attachmentLink)}" target="_blank" title="Attachment">📎</a>` : ''}
+      </td>
+      <td>${escapeHtml(getDivision(t))}</td>
+      <td>${escapeHtml(t.project)}</td>
+      <td>${escapeHtml(getDiscipline(t))}</td>
+      <td>${escapeHtml(t.assignee)}</td>
+      <td><span class="badge prio-${t.priority}">${t.priority}</span></td>
+      <td>${deadlineFmt}${isOverdue(t) ? ' ⚠' : ''}</td>
+      <td>${daysLeftHtml}</td>
+      <td>
+        <div class="progress-cell">
+          <div class="progress-track"><div class="progress-fill" style="width:${prog}%;background:${progColor};"></div></div>
+          <input type="number" class="progress-input no-print" min="0" max="100" value="${prog}" onchange="updateProgress('${t.id}', this.value)">
+        </div>
+      </td>
+      <td>
+        <select class="status-select status-${t.status.replace(' ','\\ ')}" onchange="updateStatus('${t.id}', this.value)">
+          <option ${t.status==='Open'?'selected':''}>Open</option>
+          <option ${t.status==='In Progress'?'selected':''}>In Progress</option>
+          <option ${t.status==='Completed'?'selected':''}>Completed</option>
+          <option ${t.status==='On Hold'?'selected':''}>On Hold</option>
+          <option ${t.status==='Cancelled'?'selected':''}>Cancelled</option>
+        </select>
+      </td>
+      <td class="no-print"><button class="del-btn" onclick="deleteTask('${t.id}')" title="Delete">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+
+    if(expandedRows.has(t.id)){
+      const dtr = document.createElement('tr');
+      dtr.className = 'detail-row';
+      dtr.innerHTML = `<td colspan="11"><div class="dgrid">
+        <div><b>Meeting Ref</b>${escapeHtml(t.meetingRef||'—')}</div>
+        <div><b>Discussion / Notes</b>${escapeHtml(t.notes||'—')}</div>
+        <div><b>Decision</b>${escapeHtml(t.decision||'—')}</div>
+        <div><b>Last Edited By</b>${escapeHtml(t.lastEditedBy||'—')}</div>
+      </div></td>`;
+      tbody.appendChild(dtr);
+    }
+  });
+}
+
+function escapeHtml(str){ const div=document.createElement('div'); div.textContent=str||''; return div.innerHTML; }
+
+function renderStats(){
+  const total = tasks.length;
+  const open = tasks.filter(t=>t.status==='Open').length;
+  const progress = tasks.filter(t=>t.status==='In Progress').length;
+  const done = tasks.filter(t=>t.status==='Completed').length;
+  const overdue = tasks.filter(isOverdue).length;
+  const dueToday = tasks.filter(isDueToday).length;
+
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statOpen').textContent = open;
+  document.getElementById('statProgress').textContent = progress;
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statDueToday').textContent = dueToday;
+  document.getElementById('statOverdue').textContent = overdue;
+  document.getElementById('tbOpen').textContent = open;
+  document.getElementById('tbOverdue').textContent = overdue;
+}
+
+function computeProjectHealth(){
+  const projects = [...new Set(tasks.map(t=>t.project))];
+  return projects.map(p=>{
+    const pts = tasks.filter(t=>t.project===p);
+    const division = getDivision(pts[0]);
+    const active = pts.filter(t=>t.status!=='Cancelled');
+    const done = pts.filter(t=>t.status==='Completed').length;
+    const pending = pts.filter(isPending).length;
+    const overdue = pts.filter(isOverdue).length;
+    const pctComplete = active.length ? Math.round((done/active.length)*100) : 0;
+    const upcoming = pts.filter(t=>isPending(t)).sort((a,b)=>new Date(a.deadline)-new Date(b.deadline))[0];
+    const nextDeadline = upcoming ? new Date(upcoming.deadline).toLocaleDateString('en-GB',{day:'2-digit',month:'short'}) : '—';
+    return {division, project:p, pctComplete, pending, overdue, nextDeadline};
+  }).sort((a,b)=> a.division.localeCompare(b.division) || b.overdue-a.overdue || a.pctComplete-b.pctComplete);
+}
+
+function renderHealthTable(){
+  const body = document.getElementById('healthTableBody');
+  const rows = computeProjectHealth();
+  if(rows.length===0){ body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--grey);padding:20px;">No tasks yet.</td></tr>'; return; }
+  body.innerHTML = rows.map(r=>{
+    const barClass = r.pctComplete>=70?'':(r.pctComplete>=35?'mid':'low');
+    return `<tr>
+      <td>${escapeHtml(r.division)}</td>
+      <td><b>${escapeHtml(r.project)}</b></td>
+      <td><div style="display:flex;align-items:center;gap:8px;"><div class="health-bar-wrap"><div class="health-bar ${barClass}" style="width:${r.pctComplete}%;"></div></div>${r.pctComplete}%</div></td>
+      <td>${r.pending}</td>
+      <td style="${r.overdue>0?'color:var(--red);font-weight:700;':''}">${r.overdue}</td>
+      <td>${r.nextDeadline}</td>
+    </tr>`;
+  }).join('');
+}
+
+function computeTeamWorkload(){
+  const engineers = [...new Set(tasks.map(t=>t.assignee))];
+  return engineers.map(e=>{
+    const pts = tasks.filter(t=>t.assignee===e);
+    return {
+      engineer:e,
+      pending: pts.filter(isPending).length,
+      overdue: pts.filter(isOverdue).length,
+      completed: pts.filter(t=>t.status==='Completed').length
+    };
+  }).sort((a,b)=>b.pending-a.pending);
+}
+
+function renderTeamTable(){
+  const body = document.getElementById('teamTableBody');
+  const rows = computeTeamWorkload();
+  if(rows.length===0){ body.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--grey);padding:20px;">No tasks yet.</td></tr>'; return; }
+  body.innerHTML = rows.map(r=>`<tr>
+    <td><b>${escapeHtml(r.engineer)}</b></td>
+    <td>${r.pending}</td>
+    <td style="${r.overdue>0?'color:var(--red);font-weight:700;':''}">${r.overdue}</td>
+    <td>${r.completed}</td>
+  </tr>`).join('');
+}
+
+function renderNotifications(){
+  const bar = document.getElementById('notifBar');
+  const chips = [];
+  const dueToday = tasks.filter(isDueToday).length;
+  const overdue = tasks.filter(isOverdue).length;
+  if(dueToday>0) chips.push(`<div class="notif-chip amber">⚠ ${dueToday} Task${dueToday>1?'s':''} Due Today</div>`);
+  if(overdue>0) chips.push(`<div class="notif-chip">⚠ ${overdue} Task${overdue>1?'s':''} Overdue</div>`);
+
+  const team = computeTeamWorkload();
+  const topLoad = team[0];
+  if(topLoad && topLoad.pending >= 8) chips.push(`<div class="notif-chip amber">⚠ ${escapeHtml(topLoad.engineer)} has ${topLoad.pending} Pending</div>`);
+
+  const health = computeProjectHealth();
+  const topProject = health.reduce((max,p)=> p.pending>max.pending ? p : max, {pending:-1});
+  if(topProject && topProject.pending>0) chips.push(`<div class="notif-chip amber">⚠ ${escapeHtml(topProject.project)} has highest workload (${topProject.pending} pending)</div>`);
+
+  if(chips.length===0) chips.push(`<div class="notif-chip ok">✓ No urgent flags right now</div>`);
+  bar.innerHTML = chips.join('');
+}
+
+function renderCharts(){
+  const red='#B3362A', amber='#C98A1E', green='#2E7D4F', grey='#7C879C', deepred='#7A1F1F', steel='#4472C4';
+  const statusCounts = {Open:0,'In Progress':0,Completed:0,'On Hold':0,Cancelled:0};
+  tasks.forEach(t=>statusCounts[t.status]++);
+  drawChart('chartStatus','doughnut', Object.keys(statusCounts), Object.values(statusCounts), [red, amber, green, grey, '#C9CDD6']);
+
+  const prioCounts = {Urgent:0,High:0,Medium:0,Low:0};
+  tasks.forEach(t=>prioCounts[t.priority]++);
+  drawChart('chartPriority','bar', Object.keys(prioCounts), Object.values(prioCounts), [deepred, red, amber, green]);
+
+  const assigneeCounts = {};
+  tasks.forEach(t=>{ assigneeCounts[t.assignee] = (assigneeCounts[t.assignee]||0)+1; });
+  drawChart('chartAssignee','bar', Object.keys(assigneeCounts), Object.values(assigneeCounts), steel);
+}
+
+function drawChart(canvasId, type, labels, data, colors){
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  if(charts[canvasId]) charts[canvasId].destroy();
+  charts[canvasId] = new Chart(ctx, {
+    type: type,
+    data: { labels: labels, datasets: [{ data: data, backgroundColor: colors, borderWidth: type==='doughnut'?2:0, borderColor:'#fff', borderRadius: type==='bar'?4:0 }] },
+    options: {
+      responsive:true, maintainAspectRatio:true,
+      plugins:{ legend:{ display: type==='doughnut', position:'bottom', labels:{boxWidth:10,font:{size:10}} } },
+      scales: type==='bar' ? { y:{beginAtZero:true, ticks:{stepSize:1,font:{size:10}}}, x:{ticks:{font:{size:10}}} } : {}
+    }
+  });
+}
+
+// ---------- WEEKLY PLANNER ----------
+function renderPlanner(){
+  const today = todayStr();
+  const tomorrow = addDays(today,1);
+  const weekEnd = addDays(today,6);
+
+  const todayTasks = tasks.filter(t=>isPending(t) && t.deadline===today);
+  const tomorrowTasks = tasks.filter(t=>isPending(t) && t.deadline===tomorrow);
+  const weekTasks = tasks.filter(t=>isPending(t) && t.deadline > tomorrow && t.deadline <= weekEnd);
+  const overdueTasks = tasks.filter(isOverdue);
+
+  fillPlannerCol('plannerToday', todayTasks);
+  fillPlannerCol('plannerTomorrow', tomorrowTasks);
+  fillPlannerCol('plannerWeek', weekTasks);
+  fillPlannerCol('plannerOverdue', overdueTasks, true);
+}
+function fillPlannerCol(elId, list, showOverdueDays){
+  const el = document.getElementById(elId);
+  if(list.length===0){ el.innerHTML = '<div class="planner-empty">Nothing here.</div>'; return; }
+  el.innerHTML = list.sort((a,b)=>new Date(a.deadline)-new Date(b.deadline)).map(t=>{
+    const extra = showOverdueDays ? `${Math.abs(daysUntil(t.deadline))}d overdue` : new Date(t.deadline).toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+    return `<div class="planner-item"><b>${escapeHtml(t.task)}</b><div class="pi-meta">${escapeHtml(t.project)} · ${escapeHtml(t.assignee)} · ${extra}</div></div>`;
+  }).join('');
+}
+
+// ---------- GANTT / TIMELINE ----------
+function renderGantt(){
+  const sel = document.getElementById('ganttProject');
+  const projects = [...new Set(tasks.map(t=>t.project))].sort();
+  const cur = sel.value;
+  sel.innerHTML = projects.map(p=>`<option value="${escapeHtml(p)}" ${p===cur?'selected':''}>${escapeHtml(p)}</option>`).join('');
+  if(!sel.value && projects.length) sel.value = projects[0];
+
+  const wrap = document.getElementById('ganttWrap');
+  const proj = sel.value;
+  let list = tasks.filter(t=>t.project===proj);
+  if(list.length===0){ wrap.innerHTML = '<div class="empty-state">No tasks for this project yet.</div>'; return; }
+
+  list = list.slice().sort((a,b)=>new Date(getStartDate(a))-new Date(getStartDate(b))).slice(0,30);
+
+  let minDate = list.reduce((m,t)=> getStartDate(t) < m ? getStartDate(t) : m, getStartDate(list[0]));
+  let maxDate = list.reduce((m,t)=> t.deadline > m ? t.deadline : m, list[0].deadline);
+  minDate = addDays(minDate,-1); maxDate = addDays(maxDate,2);
+  let totalDays = diffDaysBetween(minDate, maxDate);
+  if(totalDays > 120) totalDays = 120;
+
+  const dayW = 26;
+  let ruler = `<div class="gantt-ruler"><div class="gantt-label">Task</div>`;
+  for(let i=0;i<totalDays;i++){
+    const d = new Date(minDate); d.setDate(d.getDate()+i);
+    ruler += `<div class="gantt-daycell">${d.getDate()}${d.getDate()===1? ' '+d.toLocaleDateString('en-GB',{month:'short'}) : ''}</div>`;
+  }
+  ruler += `</div>`;
+
+  const todayOffset = diffDaysBetween(minDate, todayStr());
+
+  let rows = '';
+  const prioColor = {Urgent:'var(--deepred)',High:'var(--red)',Medium:'var(--amber)',Low:'var(--green)'};
+  list.forEach(t=>{
+    const start = getStartDate(t);
+    const startOffset = Math.max(0, diffDaysBetween(minDate, start));
+    let duration = diffDaysBetween(start, t.deadline); if(duration < 1) duration = 1;
+    const left = startOffset*dayW;
+    const width = duration*dayW;
+    rows += `<div class="gantt-row">
+      <div class="gantt-label"><b>${escapeHtml(t.task)}</b>${escapeHtml(t.assignee)} · ${escapeHtml(getDiscipline(t))}</div>
+      <div class="gantt-track" style="width:${totalDays*dayW}px;">
+        ${(todayOffset>=0 && todayOffset<totalDays) ? `<div class="gantt-today-line" style="left:${todayOffset*dayW}px;"></div>` : ''}
+        <div class="gantt-bar" style="left:${left}px;width:${width}px;background:${prioColor[t.priority]||'var(--steel)'};" title="${escapeHtml(t.task)}: ${start} → ${t.deadline}">${getProgress(t)}%</div>
+      </div>
+    </div>`;
+  });
+
+  wrap.innerHTML = `<div style="min-width:${220+totalDays*dayW}px;">${ruler}${rows}</div>`;
+}
+
+// ---------- CALENDAR ----------
+function changeMonth(delta){
+  currentMonth += delta;
+  if(currentMonth<0){currentMonth=11;currentYear--;}
+  if(currentMonth>11){currentMonth=0;currentYear++;}
+  renderCalendar();
+}
+function renderCalendar(){
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calTitle').textContent = monthNames[currentMonth] + ' ' + currentYear;
+
+  const calFilterSel = document.getElementById('calProjectFilter');
+  const curCalProject = calFilterSel.value;
+  const projects = [...new Set(tasks.map(t=>t.project))].sort();
+  calFilterSel.innerHTML = '<option value="">All Projects</option>' + projects.map(p=>`<option value="${escapeHtml(p)}" ${p===curCalProject?'selected':''}>${escapeHtml(p)}</option>`).join('');
+  const calProject = calFilterSel.value;
+
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>{ const el=document.createElement('div'); el.className='cal-day-name'; el.textContent=d; grid.appendChild(el); });
+
+  const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+  const daysInMonth = new Date(currentYear, currentMonth+1, 0).getDate();
+  const today = new Date();
+
+  for(let i=0;i<firstDay;i++){ const el=document.createElement('div'); el.className='cal-cell empty'; grid.appendChild(el); }
+
+  for(let d=1; d<=daysInMonth; d++){
+    const cell = document.createElement('div');
+    cell.className='cal-cell';
+    if(today.getDate()===d && today.getMonth()===currentMonth && today.getFullYear()===currentYear) cell.classList.add('today');
+    const dateStr = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    let dayTasks = tasks.filter(t=>t.deadline === dateStr);
+    if(calProject) dayTasks = dayTasks.filter(t=>t.project===calProject);
+    let html = `<div class="day-num">${d}</div>`;
+    dayTasks.forEach(t=>{ html += `<div class="cal-task prio-${t.priority}-b" title="${escapeHtml(t.task)} (${t.assignee})">${escapeHtml(t.task)}</div>`; });
+    cell.innerHTML = html;
+    grid.appendChild(cell);
+  }
+}
+
+// ---------- DIRECTOR VIEW ----------
+function renderDirector(){
+  const health = computeProjectHealth();
+  document.getElementById('directorHealthBody').innerHTML = health.map(r=>{
+    const barClass = r.pctComplete>=70?'':(r.pctComplete>=35?'mid':'low');
+    return `<tr><td>${escapeHtml(r.division)}</td><td><b>${escapeHtml(r.project)}</b></td>
+      <td><div style="display:flex;align-items:center;gap:8px;"><div class="health-bar-wrap"><div class="health-bar ${barClass}" style="width:${r.pctComplete}%;"></div></div>${r.pctComplete}%</div></td>
+      <td>${r.pending}</td><td style="${r.overdue>0?'color:var(--red);font-weight:700;':''}">${r.overdue}</td><td>${r.nextDeadline}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--grey);padding:20px;">No tasks yet.</td></tr>';
+
+  const team = computeTeamWorkload();
+  document.getElementById('directorTeamBody').innerHTML = team.map(r=>`<tr><td><b>${escapeHtml(r.engineer)}</b></td><td>${r.pending}</td><td style="${r.overdue>0?'color:var(--red);font-weight:700;':''}">${r.overdue}</td><td>${r.completed}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--grey);padding:20px;">No tasks yet.</td></tr>';
+
+  const weekEnd = addDays(todayStr(),7);
+  const upcoming = tasks.filter(t=>isPending(t) && t.deadline>=todayStr() && t.deadline<=weekEnd).sort((a,b)=>new Date(a.deadline)-new Date(b.deadline));
+  document.getElementById('directorUpcomingBody').innerHTML = upcoming.map(t=>`<tr><td>${escapeHtml(t.task)}</td><td>${escapeHtml(t.project)}</td><td>${escapeHtml(t.assignee)}</td><td>${new Date(t.deadline).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--grey);padding:20px;">Nothing due in the next 7 days.</td></tr>';
+
+  const meetings = tasks.filter(t=>t.meetingRef);
+  document.getElementById('directorMeetingsBody').innerHTML = meetings.map(t=>`<tr><td>${escapeHtml(t.task)}</td><td>${escapeHtml(t.project)}</td><td>${escapeHtml(t.meetingRef)}</td><td>${escapeHtml(t.decision||'—')}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--grey);padding:20px;">No meeting-linked tasks logged.</td></tr>';
+}
+
+// ---------- EXPORT ----------
+function exportExcel(){
+  const rows = tasks.map(t=>({
+    Task:t.task, Project:t.project, Discipline:getDiscipline(t), Assignee:t.assignee, Priority:t.priority,
+    'Start Date':getStartDate(t), Deadline:t.deadline, 'Progress %':getProgress(t), Status:t.status,
+    'Meeting Ref':t.meetingRef||'', 'Discussion/Notes':t.notes||'', Decision:t.decision||'', 'Attachment Link':t.attachmentLink||''
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Tasks');
+  XLSX.writeFile(wb, 'Zen-Paradigm-Task-Tracker.xlsx');
+}
+
+
+// ===================== DIVISION-TAGGED PROJECT LIST =====================
+const PROJECTS_BY_DIVISION = {
+  "Chemicals": [
+    "25C01 - Energy Global (Yanbu, Saudi)",
+    "25C02 - Vaaman Engineers / AL Extrusion (Bokaro)",
+    "25C03 - Runaya Eckart / Aluminium Powder (Odisha)",
+    "23Z04 - CDYMAX (Jigani, Karnataka)"
+  ],
+  "General": [
+    "25G01 - Sai Life Sciences 3.5 Acre (Bidar)",
+    "26G01 - Saptagir Laboratories Distillation (Chegunta, Medak)",
+    "26G03 - Sai Life Sciences Additional Piperack (Bidar)",
+    "26G04 - Patanjali Foods (Noida)"
+  ],
+  "Pharma": [
+    "23Z01 - Micro Labs (Harohalli, Karnataka)",
+    "25Z01 - Harman Finochem SD (Amravati)",
+    "25Z02 - Harman Finochem Blocks (Amravati)",
+    "26Z01 - Mana Pharma (Athivaram)",
+    "26Z05 - Microlabs R&D (Harohalli, Karnataka) [Hold]",
+    "26Z06 - Matrix Pharmacorp Modification MB-1 (Chodavaram)",
+    "26Z07 - Matrix Pharmacorp Hydrogenation (Chodavaram)",
+    "26G02 - Lucent Drugs (Khazipally)"
+  ],
+  "FMCG": [
+    "23P04 - MDH Spices Nagaur",
+    "24P01 - SKY Wada",
+    "24P03 - Naivedya Sweets Raipur",
+    "25P02 - Jivraj Tea Surat",
+    "25P03 - Rasmadhur Bikaner",
+    "25P04 - RasRasna Bikaner",
+    "25P10 - Agrawal Sweets Indore",
+    "26P01 - MNS Foods Bangalore",
+    "26P02 - Unibourne Food Ingredients Khopoli",
+    "26P03 - Food Studio Navi Mumbai",
+    "26P04 - Baketech Thane",
+    "26P05 - Everest Umargaon",
+    "26P06 - LDC",
+    "26P07 - Delightful Foods Taloja",
+    "26P08 - Goloka Dairy Valsad"
+  ]
+};
+
+// ===================== FULL CONSOLIDATED DATASET =====================
+// [division, project, task, discipline, assignee, priority, deadline, status]
+const ALL_DIVISION_POINTS = [
+
+// ---------- CHEMICALS: Energy Global (25C01) ----------
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","ULDs for Reaction & Purification Section","Utility","Simon","High","2026-08-07","Completed"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","ULDs for Glycerine Section","Utility","Simon","High","2026-08-07","Completed"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","ULDs for Distillation Section","Utility","Simon","High","2026-08-07","Completed"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","External solvent & utility distribution line diagram","Utility","Simon","High","2026-08-07","Completed"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Utility P&ID","Utility","Simon","High","2026-08-07","In Progress"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Internal piperack header detailing — Reaction & Purification Section","Mechanical","Nageswara Rao","High","2026-08-15","In Progress"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Internal piperack routing & sections — Reaction & Purification","Mechanical","Simon","Medium","2026-08-07","Completed"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Mechanical BOQ as per final P&ID/ULD (general)","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Internal piperack routing & sections — Glycerine Section","Mechanical","Simon","Medium","2026-08-07","Completed"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Internal piperack header detailing — Glycerine Section","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Internal piperack routing & sections — Distillation Section","Mechanical","Simon","Medium","2026-08-07","Completed"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Internal piperack header detailing — Distillation Section","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","External piperack routing & sections","Mechanical","Simon","Medium","2026-08-07","Completed"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Header detailing for piperack with joinery details at junctions","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Mechanical BOQ for external rack piping — insulation & painting","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Mechanical BOQ per final P&ID/ULD — Solvent Tank farm","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Mechanical BOQ per final P&ID/ULD — Methanol Tank farm","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Mechanical BOQ per final P&ID/ULD — Raw & Neutral Oil Tank farm","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Mechanical BOQ per final P&ID/ULD — Bio-Diesel Storage Tank farm","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Header detailing for internal piperack","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Piping detailing for Hot well, Cold well tank pump","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Piping detailing for cooling tower pump","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Internal piperack routing & sections — Utility Section","Mechanical","Nageswara Rao","Medium","2026-08-07","In Progress"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Mechanical BOQ per final P&ID — Utility section","Mechanical","Nageswara Rao","Medium","2026-08-15","In Progress"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Instrument data sheets & BOQ — Reaction & Purification Section","Instrumentation","Anil B","Medium","2026-08-07","In Progress"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Instrument data sheets & BOQ — Glycerine Section","Instrumentation","Anil B","Medium","2026-08-07","In Progress"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Instrument data sheets & BOQ — Distillation Section","Instrumentation","Anil B","Medium","2026-08-07","In Progress"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Instrument data sheets & BOQ — Solvent Tank farm","Instrumentation","Anil B","Medium","2026-08-07","Completed"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Instrument data sheets & BOQ — Methanol Tank farm","Instrumentation","Anil B","Medium","2026-08-07","Completed"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Instrument data sheets & BOQ — Raw & Neutral Oil Tank farm","Instrumentation","Anil B","Medium","2026-08-07","Completed"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Instrument data sheets & BOQ — Bio-Diesel Storage Tank farm","Instrumentation","Anil B","Medium","2026-08-07","Completed"],
+["Chemicals","25C01 - Energy Global (Yanbu, Saudi)","Instrument data sheets & BOQ — Utility section","Instrumentation","Anil B","Medium","2026-08-12","In Progress"],
+
+// ---------- CHEMICALS: AL Extrusion / Vaaman Engineers (25C02) ----------
+["Chemicals","25C02 - Vaaman Engineers / AL Extrusion (Bokaro)","Fire hydrant pump piping detailing","Fire Fighting","Sowjanya","Medium","2026-08-04","Open"],
+["Chemicals","25C02 - Vaaman Engineers / AL Extrusion (Bokaro)","Cable laying detailing for fire protection system devices","Fire Fighting","Sowjanya","Medium","2026-08-04","Open"],
+["Chemicals","25C02 - Vaaman Engineers / AL Extrusion (Bokaro)","Structural details for pre-cast cover for storm water drain","Structural","Anusha I","High","2026-08-05","Open"],
+["Chemicals","25C02 - Vaaman Engineers / AL Extrusion (Bokaro)","Details of the compound wall barbed wire support angle","Structural","Anusha I","High","2026-08-15","Open"],
+["Chemicals","25C02 - Vaaman Engineers / AL Extrusion (Bokaro)","Details of fence for electrical transformer yard (support angle & pedestal)","Structural","Anusha I","High","2026-08-15","Open"],
+
+// ---------- CHEMICALS: Aluminium Powder / Runaya Eckart (25C03) ----------
+["Chemicals","25C03 - Runaya Eckart / Aluminium Powder (Odisha)","Structural details of external plot development services","Structural","Anusha I","High","2026-08-15","Completed"],
+["Chemicals","25C03 - Runaya Eckart / Aluminium Powder (Odisha)","Structural details of street lighting pedestal","Structural","Anusha I","High","2026-08-15","Open"],
+["Chemicals","25C03 - Runaya Eckart / Aluminium Powder (Odisha)","Structural details of fire hydrant pedestal","Structural","Anusha I","High","2026-08-15","Open"],
+["Chemicals","25C03 - Runaya Eckart / Aluminium Powder (Odisha)","Details of sliding crane beam in water pool pump house","Structural","Anusha I","High","2026-08-15","Open"],
+["Chemicals","25C03 - Runaya Eckart / Aluminium Powder (Odisha)","Revised structural details of control room inside atomization building (RCC to steel)","Structural","Anusha I","High","2026-08-15","Open"],
+["Chemicals","25C03 - Runaya Eckart / Aluminium Powder (Odisha)","Atomization Building Elevations","Architecture","Srikanth","Medium","2026-08-15","Open"],
+
+// ---------- CHEMICALS: CDYMAX (23Z04) ----------
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Updation of Process P&IDs of PB-12 Line-1 as per revised capacities","Utility","Sathish","Medium","2026-08-15","Completed"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Updation of Utility P&IDs of PB-12 Line-1 as per revised capacities","Utility","Sathish","Medium","2026-08-15","Completed"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Updation of Internal ULDs of PB-12 Line-1 as per revised capacities","Utility","Sathish","Medium","2026-08-15","Completed"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Updation of internal piperack sections of PB-12 Line-1 as per revised capacities","Mechanical","Sharif","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Updation of HVAC drawings as per revised equipment layout","HVAC","Tirupathi","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","HVAC BOQ as per revised layout","HVAC","Tirupathi","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Revision of electrical drawings as per revised layout","Electrical","Gopal","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Electrical BOQ as per revised layout","Electrical","Gopal","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Fabrication drawing for internal piperack for line-1 & line-2","Structural","Anusha I","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Joinery details from external piperack to PB-12","Structural","Anusha I","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Fabrication drawing for internal supports (cable tray/piping) — microbiology lab 1st floor","Structural","Anusha I","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Electrical layout for newly added floors — Microbiology lab","Electrical","Gopal","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","HVAC layout for newly added floors — Microbiology lab","HVAC","Tirupathi","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Fire layouts for newly added floors — Microbiology lab","Fire Fighting","Sowjanya","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Coordination of MEP services for microbiology lab — 1st floor","Coordination","Rakesh T","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Fabrication drawing for new rack in 1st floor — services to QC building","Structural","Anusha I","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Piperack routing and sections — PESO Tank Farm","Mechanical","Sharif","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Fabrication drawing with support details — PESO Tank Farm piperack","Structural","Anusha I","Medium","2026-08-15","Open"],
+["Chemicals","23Z04 - CDYMAX (Jigani, Karnataka)","Piping routing details of foam hydrant line — PB-12 to warehouse","Fire Fighting","Sowjanya","Medium","2026-08-15","Open"],
+
+// ---------- GENERAL: Sai Life Sciences 3.5 Acre (25G01) ----------
+["General","25G01 - Sai Life Sciences 3.5 Acre (Bidar)","Electrical revised GFCs to be submitted","Mechanical","Gopal","High","2026-07-31","In Progress"],
+["General","25G01 - Sai Life Sciences 3.5 Acre (Bidar)","Electrical Substation revised Structural foundation","Structural","Anusha I","Medium","2026-07-30","In Progress"],
+["General","25G01 - Sai Life Sciences 3.5 Acre (Bidar)","Mechanical Piping drawing to be shared with client for approval","Mechanical","Nageswara Rao","Medium","2026-07-31","In Progress"],
+["General","25G01 - Sai Life Sciences 3.5 Acre (Bidar)","Revised Fire Tender BOQ & Drawings to be submitted","Fire Fighting","Sowjanya","Urgent","2026-08-04","In Progress"],
+["General","25G01 - Sai Life Sciences 3.5 Acre (Bidar)","Fire Hydraulic calculations to be submitted","Fire Fighting","Sowjanya","Urgent","2026-08-15","In Progress"],
+["General","25G01 - Sai Life Sciences 3.5 Acre (Bidar)","All final Architectural drawings shared to client for approval","Architecture","Vamsi","High","2026-08-15","In Progress"],
+["General","25G01 - Sai Life Sciences 3.5 Acre (Bidar)","External Development drawings — Approval Pending","PHE","Vamsi","High","2026-08-15","In Progress"],
+
+// ---------- GENERAL: Saptagir Laboratories Distillation (26G01) ----------
+["General","26G01 - Saptagir Laboratories Distillation (Chegunta, Medak)","Sulzar Data Feedback","Process","Bhaskar","High","2026-07-21","Open"],
+["General","26G01 - Saptagir Laboratories Distillation (Chegunta, Medak)","P&ID Updation — Instruments need to update","Basic","Bhaskar","High","2026-07-25","Open"],
+["General","26G01 - Saptagir Laboratories Distillation (Chegunta, Medak)","Equipment Layout to be Reviewed","Mechanical","Nageswara Rao","High","2026-07-21","Open"],
+["General","26G01 - Saptagir Laboratories Distillation (Chegunta, Medak)","Utility Consumption and ULDs Final Revision (inputs given to Mechanical team)","Basic","Bhaskar","High","2026-07-24","Open"],
+["General","26G01 - Saptagir Laboratories Distillation (Chegunta, Medak)","Pipe rack routing, sections revision as per final layout and Basic drawings","Mechanical","Nageswara Rao","High","2026-07-28","Open"],
+["General","26G01 - Saptagir Laboratories Distillation (Chegunta, Medak)","Mechanical Tender BOQ revision as per final Process, Utility & Solvent P&IDs/ULDs","Mechanical","Nageswara Rao","Medium","2026-07-30","Open"],
+["General","26G01 - Saptagir Laboratories Distillation (Chegunta, Medak)","Atomization Building Elevations","Architecture","Srikanth","Medium","2026-08-15","Open"],
+
+// ---------- GENERAL: Sai Life Sciences Additional Piperack (26G03) ----------
+["General","26G03 - Sai Life Sciences Additional Piperack (Bidar)","Structure analysis for additional supports in existing pipe rack","Structural","Anusha I","High","2026-07-28","Open"],
+["General","26G03 - Sai Life Sciences Additional Piperack (Bidar)","Steel drawings for additional supports as per structural analysis, incl. strengthening details","Structural","Anusha I","High","2026-07-28","Open"],
+
+// ---------- GENERAL: Patanjali Foods (26G04) ----------
+["General","26G04 - Patanjali Foods (Noida)","Roads & Building FFLs Drawing","PHE","Saini","High","2026-08-03","In Progress"],
+["General","26G04 - Patanjali Foods (Noida)","External Path Way Drawing","PHE","Saini","High","2026-08-05","In Progress"],
+["General","26G04 - Patanjali Foods (Noida)","External Storm Water Drain Drawing","PHE","Saini","High","2026-08-10","In Progress"],
+["General","26G04 - Patanjali Foods (Noida)","External Sewage Drain Drawing","PHE","Saini","High","2026-08-14","In Progress"],
+["General","26G04 - Patanjali Foods (Noida)","External Fire Hydrant Drawing","Fire Fighting","Saini","High","2026-08-10","In Progress"],
+["General","26G04 - Patanjali Foods (Noida)","External Pipe Rack Drawing","Mechanical","Saini","High","2026-08-10","In Progress"],
+["General","26G04 - Patanjali Foods (Noida)","External Street Lighting Drawing","Electrical","Saini","High","2026-08-10","In Progress"],
+["General","26G04 - Patanjali Foods (Noida)","External HT & LT Cable Trench","Electrical","Saini","High","2026-08-10","In Progress"],
+["General","26G04 - Patanjali Foods (Noida)","External Hume Pipes Drawing","PHE","Saini","High","2026-08-10","In Progress"],
+["General","26G04 - Patanjali Foods (Noida)","External Coordination Drawing","PHE","Saini","High","2026-08-16","In Progress"],
+["General","26G04 - Patanjali Foods (Noida)","External Process Drain Drawing","PHE","Saini","High","2026-08-10","In Progress"],
+["General","26G04 - Patanjali Foods (Noida)","Site Master Plan","Conceptual","Ramesh","High","2026-08-17","Completed"],
+["General","26G04 - Patanjali Foods (Noida)","Security Block (2 Nos)","Conceptual","Ramesh","High","2026-08-17","Open"],
+["General","26G04 - Patanjali Foods (Noida)","Weigh Bridge (2 Nos) [C2]","Conceptual","Ramesh","High","2026-08-17","Open"],
+["General","26G04 - Patanjali Foods (Noida)","CPC Block — Common Processing Center [C3] (review with RK sir)","Conceptual","Ramesh","High","2026-08-17","In Progress"],
+["General","26G04 - Patanjali Foods (Noida)","Utility Block [C4]","Conceptual","Ramesh","High","2026-08-17","Open"],
+["General","26G04 - Patanjali Foods (Noida)","Tablet and Ashwagandha Plant [C5] (review with RK sir)","Conceptual","Ramesh","High","2026-08-17","In Progress"],
+["General","26G04 - Patanjali Foods (Noida)","Boiler House [C6]","Conceptual","Ramesh","High","2026-08-17","Open"],
+["General","26G04 - Patanjali Foods (Noida)","CO2, Extraction and Crushing Plant [C7]","Conceptual","Ramesh","High","2026-08-17","Open"],
+["General","26G04 - Patanjali Foods (Noida)","E-Commerce Block [C8]","Conceptual","Ramesh","High","2026-08-17","Open"],
+["General","26G04 - Patanjali Foods (Noida)","Warehouse [C9]","Conceptual","Ramesh","High","2026-08-17","Open"],
+["General","26G04 - Patanjali Foods (Noida)","Warehouse [C10]","Conceptual","Ramesh","High","2026-08-17","Open"],
+["General","26G04 - Patanjali Foods (Noida)","Gamma Radiation [C11]","Conceptual","Ramesh","High","2026-08-17","Open"],
+["General","26G04 - Patanjali Foods (Noida)","Warehouse 4 Nos [C12]","Conceptual","Ramesh","High","2026-08-17","Open"],
+["General","26G04 - Patanjali Foods (Noida)","Warehouse [C13]","Conceptual","Ramesh","High","2026-08-17","Open"],
+["General","26G04 - Patanjali Foods (Noida)","Milk Processing Plant [C14]","Conceptual","Ramesh","High","2026-08-17","Open"],
+["General","26G04 - Patanjali Foods (Noida)","Utility and Chiller Block [C15]","Conceptual","Ramesh","High","2026-08-17","Open"],
+["General","26G04 - Patanjali Foods (Noida)","Biomass Pellet & Boiler House [C16]","Conceptual","Ramesh","High","2026-08-17","Open"],
+
+// ---------- PHARMA: Micro Labs (23Z01) ----------
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","PBA discipline-wise GFC drawing for manual preparation","DC","Priyanka","High","2026-07-31","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","PBA scrubber lines clarification from MLL","Process","Mounika","High","2026-07-30","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","PBA Panel room cable tray structure drawing","Structural","Anusha I","High","2026-07-31","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","PBB scrubber lines clarification from MLL","Process","Mounika","High","2026-08-04","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","PBB internal vertical pipe rack fabrication details","Structural","Anusha I","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","PBB internal pipe rack (sent for approval, revised GFC to be shared)","Mechanical","Gnana Kumari","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","HB&CB Structure drawings","Structural","Anusha I","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","HB&CB Pipe rack routing and sections (sent for approval — revised to be shared)","Mechanical","Gnana Kumari","High","2026-08-08","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","HB&CB Piping detailing","Mechanical","Gnana Kumari","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","HB&CB Addition tank structure details","Structural","Anusha I","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","HB&CB mechanical instruments data sheets","Instrumentation","Anil B","High","2026-08-14","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","HB&CB Coordination drawing","Coordination","Rakesh T","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Pilot Plant ULD GFC (to be updated per approved ULDs)","Basic","Sathish","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Pilot Plant Utility P&IDs (to be updated for GFC)","Basic","Sathish","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Pilot Plant Mechanical drawings (basic drawings)","Mechanical","Gnana Kumari","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","PP Structure drawings","Structural","Anusha I","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Pilot Plant mechanical instruments data sheets","Instrumentation","Anil B","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Pilot Plant Coordination drawing","Coordination","Rakesh T","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Boiler structure details as per revised sections (confirmation required from client)","Structural","Anusha I","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Boiler revised section detailing GFC (confirmation required from client)","Structural","Anusha I","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","PESO Tank HSD to be updated — solvent tank (updated layout to be shared GFC)","Mechanical","Gnana Kumari","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Fire pump room electrical structure details","Structural","Anusha I","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Warehouse Pipe rack routing & sections GFC as per comments","Mechanical","Gnana Kumari","High","2026-08-04","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Warehouse Electrical GFC","Electrical","Gopal","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Warehouse HVAC GFC","HVAC","Tirupathi","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Warehouse coordination layout","Coordination","Rakesh T","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Admin QA&QC Furniture layout to be received","Mechanical","Vamsi","High","2026-08-04","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Admin QA&QC Mechanical GFC (approval awaited from client)","Mechanical","Gnana Kumari","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Admin QA&QC Electrical GFC","Electrical","Gopal","High","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","HB Process P&IDs (approval awaited from client)","General","Mounika","Medium","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Spent solvent for recovery and disposal (approval awaited from client)","General","Mounika","Medium","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Furnace oil tank to be updated — HSD tank near Boiler (sent for approval)","General","Mounika","Medium","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Warehouse Pipe rack routing and sections (sent for approval)","Mechanical","Gnana Kumari","Medium","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","PBB vertical pipe rack structure details (sent for approval)","Structural","Anusha I","Medium","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Fire meeting — revise BOQ with drawings, all blocks (sent for review 03.07.2026)","Fire Fighting","Mounika","Medium","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Boiler revised Building section with pipe rack routing (inputs required from client)","Mechanical","Gnana Kumari","Medium","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","PBA mechanical instruments data sheets (for approval 09.07.2026)","Instrumentation","Anil B","Medium","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","PBB mechanical instruments data sheets (sent for approval)","Instrumentation","Anil B","Medium","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","Admin QA&QC pipe rack routing/sections & furniture layout (sent for approval 18.07.2026)","Mechanical","Gnana Kumari","Medium","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","PBB vertical pipe rack — Mechanical (sent for approval 23.07.2026)","Mechanical","Gnana Kumari","Medium","2026-08-15","In Progress"],
+["Pharma","23Z01 - Micro Labs (Harohalli, Karnataka)","PESO Tank farm Pipe Rack routing (updated & shared for approval 01.08.2026)","Mechanical","Gnana Kumari","Medium","2026-08-15","In Progress"],
+
+// ---------- PHARMA: Harman Finochem SD (25Z01) ----------
+["Pharma","25Z01 - Harman Finochem SD (Amravati)","Roads & Building FFLs Drawing","PHE","Saini","Low","2025-12-30","Completed"],
+["Pharma","25Z01 - Harman Finochem SD (Amravati)","External Path Way Drawing","PHE","Saini","Low","2025-12-30","Completed"],
+["Pharma","25Z01 - Harman Finochem SD (Amravati)","External Storm Water Drain Drawing","PHE","Saini","Low","2025-12-30","Completed"],
+["Pharma","25Z01 - Harman Finochem SD (Amravati)","External Sewage Drain Drawing","PHE","Saini","Low","2025-12-30","Open"],
+["Pharma","25Z01 - Harman Finochem SD (Amravati)","External Fire Hydrant Drawing","Fire Fighting","Saini","Low","2025-12-30","Open"],
+["Pharma","25Z01 - Harman Finochem SD (Amravati)","External Pipe Rack Drawing","Mechanical","Nageswara Rao","Low","2025-12-30","Open"],
+["Pharma","25Z01 - Harman Finochem SD (Amravati)","External Street Lighting Drawing","Electrical","Zubair","Low","2025-12-30","Open"],
+["Pharma","25Z01 - Harman Finochem SD (Amravati)","External HT & LT Cable Trench","Electrical","Zubair","Low","2025-12-30","Open"],
+["Pharma","25Z01 - Harman Finochem SD (Amravati)","External Hume Pipes Drawing","PHE","Saini","Low","2025-12-30","Open"],
+["Pharma","25Z01 - Harman Finochem SD (Amravati)","External Coordination Drawing","PHE","Saini","Low","2025-12-30","Open"],
+["Pharma","25Z01 - Harman Finochem SD (Amravati)","External Process Drain Drawing","PHE","Saini","Low","2025-12-30","Open"],
+
+// ---------- PHARMA: Harman Finochem Blocks (25Z02) ----------
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Intermediate block GFC Drawings","Structural","Anusha I","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","MEP Tender drawings to be released","MEP","Pradeep","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Sub station Zone-1 Structural GFCs to be released","Structural","Anusha I","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Sub station Zone-3 Structural GFCs to be released","Structural","Anusha I","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Sub station Zone-4 Structural GFCs to be released","Structural","Anusha I","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Fire water sump Structural GFCs to be released","Structural","Anusha I","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Solid Warehouse Structural GFCs to be released","Structural","Anusha I","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Liquid Warehouse Structural GFCs to be released","Structural","Anusha I","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","FG Warehouse Structural GFCs to be released","Structural","Anusha I","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Sub station Zone-1 Tender drawings to be released","Electrical","Zubair","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Sub station Zone-3 Tender drawings to be released","Electrical","Zubair","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Sub station Zone-4 Tender drawings to be released","Electrical","Zubair","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Intermediate block Equipment list approval","Process","Mounika","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Intermediate block P&IDs to be prepared","Basic","Simon","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Intermediate block Utility consumption to be prepared","Process","Mounika","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Intermediate block ULDs to be prepared","Basic","Simon","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Intermediate block Process deliverables to be prepared","Process","Mounika","Low","2026-08-15","Open"],
+["Pharma","25Z02 - Harman Finochem Blocks (Amravati)","Equipment Layout Preparation","Mechanical","Nageswara Rao","Low","2026-08-15","Open"],
+
+// ---------- PHARMA: Mana Pharma (26Z01) ----------
+["Pharma","26Z01 - Mana Pharma (Athivaram)","PFDs to be prepared","Process","Bhaskar","Medium","2026-08-15","In Progress"],
+["Pharma","26Z01 - Mana Pharma (Athivaram)","P&IDs to be prepared","Basic","Bhaskar","Medium","2026-08-15","Open"],
+["Pharma","26Z01 - Mana Pharma (Athivaram)","Utility Consumption to be prepared","Process","Bhaskar","Medium","2026-08-15","In Progress"],
+["Pharma","26Z01 - Mana Pharma (Athivaram)","ULDs to be prepared","Basic","Bhaskar","Medium","2026-08-15","Open"],
+["Pharma","26Z01 - Mana Pharma (Athivaram)","Piperack Plan & Sections to be prepared","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Pharma","26Z01 - Mana Pharma (Athivaram)","Equipment Layout to be prepared","Mechanical","Nageswara Rao","Medium","2026-08-15","Open"],
+["Pharma","26Z01 - Mana Pharma (Athivaram)","Approx. Project Cost estimation to be prepared","Mechanical","Nageswara Rao","High","2026-08-15","In Progress"],
+
+// ---------- PHARMA: Matrix Pharmacorp Modification MB-1 (26Z06) ----------
+["Pharma","26Z06 - Matrix Pharmacorp Modification MB-1 (Chodavaram)","External piperack structural details — revised drawings to be shared","Structural","Anusha I","High","2026-08-06","In Progress"],
+
+// ---------- PHARMA: Matrix Pharmacorp Hydrogenation (26Z07) ----------
+["Pharma","26Z07 - Matrix Pharmacorp Hydrogenation (Chodavaram)","Hydrogenation block structural drawings","Structural","Anusha I","Medium","2026-08-05","In Progress"],
+["Pharma","26Z07 - Matrix Pharmacorp Hydrogenation (Chodavaram)","Tank Foundation Details","Structural","Anusha I","Medium","2026-08-06","In Progress"],
+
+// ---------- PHARMA: Lucent Drugs (26G02) ----------
+["Pharma","26G02 - Lucent Drugs (Khazipally)","Mezzanine slab @ 8.0m level drawing (completed, sent to internal team for approval)","Structural","Anusha I","Medium","2026-08-15","In Progress"],
+["Pharma","26G02 - Lucent Drugs (Khazipally)","Second Slab & Terrace slab @ 11.0m","Structural","Anusha I","Medium","2026-08-15","Open"],
+["Pharma","26G02 - Lucent Drugs (Khazipally)","Head Room details @ 17.0m & 18.0m level","Structural","Anusha I","Medium","2026-08-15","Open"],
+["Pharma","26G02 - Lucent Drugs (Khazipally)","Insert plates details @ 8.0m, 11m level","Structural","Anusha I","Medium","2026-08-15","Open"],
+["Pharma","26G02 - Lucent Drugs (Khazipally)","External piperack details — inputs required","Structural","Anusha I","Medium","2026-08-15","Open"],
+["Pharma","26G02 - Lucent Drugs (Khazipally)","Utility Consumption (to be discussed with RK sir)","Process","Bhaskar","Medium","2026-07-21","Open"],
+["Pharma","26G02 - Lucent Drugs (Khazipally)","ULDs preparation","Basic","Bhaskar","Medium","2026-07-24","Open"],
+["Pharma","26G02 - Lucent Drugs (Khazipally)","PFDs to be shared to client — review pending","Basic","Bhaskar","Medium","2026-08-04","Open"],
+["Pharma","26G02 - Lucent Drugs (Khazipally)","Action plan to be prepared","MEP","Mounika","Low","2026-08-15","Open"],
+["Pharma","26G02 - Lucent Drugs (Khazipally)","Equipment list Signoff","Process","Bhaskar","Low","2026-08-15","Open"],
+["Pharma","26G02 - Lucent Drugs (Khazipally)","Equipment Layout","Mechanical","Nageswara Rao","Low","2026-08-15","Open"],
+["Pharma","26G02 - Lucent Drugs (Khazipally)","P&IDs","Basic","Bhaskar","Low","2026-08-15","Open"],
+["Pharma","26G02 - Lucent Drugs (Khazipally)","Utility P&IDs","Basic","Bhaskar","Low","2026-08-15","Open"],
+["Pharma","26G02 - Lucent Drugs (Khazipally)","Solvent ULDs","Basic","Bhaskar","Low","2026-08-15","Open"],
+
+// ---------- FMCG: MDH (23P04) — fresh points, replaces earlier 3-point reset ----------
+["FMCG","23P04 - MDH Spices Nagaur","PFD to be updated as per hydropneumatic","Utility","Satish","Low","2026-08-07","In Progress"],
+["FMCG","23P04 - MDH Spices Nagaur","P&ID to be prepared","Utility","Swathi","Low","2026-08-07","In Progress"],
+["FMCG","23P04 - MDH Spices Nagaur","Approval from client on above","Utility","Nanda","Low","2026-08-10","In Progress"],
+["FMCG","23P04 - MDH Spices Nagaur","BOQ and pipe routing drawing","Utility","Rambabu","Low","2026-08-14","In Progress"],
+["FMCG","23P04 - MDH Spices Nagaur","Air compressor comparison","Utility","Nanda","Medium","2026-08-07","In Progress"],
+["FMCG","23P04 - MDH Spices Nagaur","Warehouse Brick work drawing","Architecture","Sai Charan","Medium","2026-08-03","In Progress"],
+["FMCG","23P04 - MDH Spices Nagaur","Connecting Proflex shed — quote to be taken for revised","Structural","Anusha I","Medium","2026-08-10","In Progress"],
+["FMCG","23P04 - MDH Spices Nagaur","HVAC Tender for Methi and Spices block","HVAC","Tirupathi","High","2026-08-07","Open"],
+["FMCG","23P04 - MDH Spices Nagaur","Conveyor GA drawings to be shared","Concept","Atul (Client)","Medium","2026-08-10","In Progress"],
+
+// ---------- FMCG: Naivedya Sweets (24P03) ----------
+["FMCG","24P03 - Naivedya Sweets Raipur","Vendor drawings to be reviewed","HVAC","Vamsi","Low","2026-08-06","In Progress"],
+
+// ---------- FMCG: Jivraj Tea (25P02) ----------
+["FMCG","25P02 - Jivraj Tea Surat","3D to be updated as per revised layout","3D","Mahesh","Low","2026-08-07","In Progress"],
+
+// ---------- FMCG: Rasmadhur (25P03) — full 32-point activity list ----------
+["FMCG","25P03 - Rasmadhur Bikaner","Pallet calculation","Process","Swathi","Medium","2026-08-07","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Process DBR","Process","Swathi","Medium","2026-08-07","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Equipment list with electrical loads","Process","Swathi","Medium","2026-08-05","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Process PFD with table for each section","Process","Swathi","Medium","2026-08-07","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Utility Consumption","Utility","Swathi","Medium","2026-08-10","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Utility flow diagram","Utility","Swathi","Medium","2026-08-11","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Utility P&ID","Utility","Swathi","Medium","2026-08-12","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Utility equipment layout","Utility","Satish","Medium","2026-08-12","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Utility equipment list with electrical load","Utility","Swathi","Medium","2026-08-13","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Pipe routing","Utility","Satish","Medium","2026-08-17","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Production Block Layout","Concept","Rohit","Medium","2026-08-06","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Pre-cleaning","Concept","Rohit","Medium","2026-08-06","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Site plan as per latest layouts","Concept","Rohit","Medium","2026-08-06","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Fire requirement sheet","Fire Fighting","Srikanth P","Medium","2026-08-06","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Fire drawings for pre-cleaning and production block","Fire Fighting","Srikanth P","Medium","2026-08-11","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Fire drawings checking","Fire Fighting","Vamsi","Medium","2026-08-12","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Fire drawings updation","Fire Fighting","Srikanth P","Medium","2026-08-13","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","External storm water drain","PHE","Rambabu","Medium","2026-08-17","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Road drawing","PHE","Rambabu","Medium","2026-08-18","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","FFL drawing","PHE","Rambabu","Medium","2026-08-18","Open"],
+["FMCG","25P03 - Rasmadhur Bikaner","External pathway drain","PHE","Rambabu","Medium","2026-08-19","Open"],
+["FMCG","25P03 - Rasmadhur Bikaner","Sewage drain routing","PHE","Rambabu","Medium","2026-08-19","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Sections","PHE","Rambabu","Medium","2026-08-20","Open"],
+["FMCG","25P03 - Rasmadhur Bikaner","Hume pipe drawing","PHE","Rambabu","Medium","2026-08-20","Open"],
+["FMCG","25P03 - Rasmadhur Bikaner","External Coordination drawings","PHE","Rambabu","Medium","2026-08-24","Open"],
+["FMCG","25P03 - Rasmadhur Bikaner","Electrical load list","Electrical","Srikanth P","Medium","2026-08-12","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Substation layout","Electrical","Srikanth P","Medium","2026-08-13","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Panel location layout","Electrical","Vamsi","Medium","2026-08-14","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","SLD","Electrical","Srikanth P","Medium","2026-08-14","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","Electrical DBR","Electrical","Srikanth P","Medium","2026-08-14","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","HVAC System zoning","HVAC","Satish B","Medium","2026-08-12","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","HVAC DBR","HVAC","Satish B","Medium","2026-08-12","In Progress"],
+["FMCG","25P03 - Rasmadhur Bikaner","HVAC Unit placement","HVAC","Satish B","Medium","2026-08-12","In Progress"],
+
+// ---------- FMCG: Agrawal Sweets (25P10) ----------
+["FMCG","25P10 - Agrawal Sweets Indore","Layout to be updated as per client requirement","Conceptual","Rohit","Low","2026-08-11","Open"],
+
+// ---------- FMCG: Delightful Foods (26P07) ----------
+["FMCG","26P07 - Delightful Foods Taloja","Updated Opex & Capex list","Civil","Vijay","High","2026-08-05","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Floor Plans & Sections (Opex & Capex)","Civil","Vijay","High","2026-08-06","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Tender BOQ","Civil","Vijay","High","2026-08-07","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Tender Drawings","Electrical","Zubair","High","2026-08-07","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Tender BOQ","Electrical","Zubair","High","2026-08-10","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Design basis report","Electrical","Zubair","High","2026-08-10","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Design basis report","HVAC","Tirupathi","High","2026-08-05","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Tender Drawings","HVAC","Tirupathi","High","2026-08-07","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Tender BOQ","HVAC","Tirupathi","High","2026-08-10","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Design basis report","Utility","Swathi","Medium","2026-08-06","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Utility Estimation","Utility","Swathi","Medium","2026-08-06","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Tender Drawing","Utility","Pradeep","Medium","2026-08-07","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Tender BOQ","Utility","Pradeep","Medium","2026-08-07","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Process drain drawing","PHE","Rambabu","Medium","2026-08-06","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Sewage drain Drawing","PHE","Rambabu","Medium","2026-08-06","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Storm water & Roof Top drain drawing","PHE","Rambabu","Medium","2026-08-07","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Design basis report","PHE","Rambabu","Medium","2026-08-07","Open"],
+["FMCG","26P07 - Delightful Foods Taloja","Tender BOQ","PHE","Rambabu","Medium","2026-08-08","Open"],
+
+// ---------- FMCG: LDC — Fire (Warehouse) ----------
+["FMCG","26P06 - LDC","Fire drawings to be prepared as per DBR — Warehouse","Fire Fighting","Sowjanya","High","2026-08-06","Open"],
+
+]; // end ALL_DIVISION_POINTS
+
+// ---------- FULL CONSOLIDATED LOAD (destructive replace of ALL data) ----------
+function loadAllDivisions(){
+  const confirmed = confirm(
+    "This will replace ALL current tasks (across every division and project) with the consolidated dataset from the 4 division trackers you uploaded — " +
+    ALL_DIVISION_POINTS.length + " points across Chemicals, General, Pharma and FMCG.\n\n" +
+    "This cannot be undone and affects everyone using this shared tracker. Continue?"
+  );
+  if(!confirmed) return;
+
+  tasks = ALL_DIVISION_POINTS.map(([division, project, task, discipline, assignee, priority, deadline, status])=>({
+    id: Date.now().toString() + Math.random().toString(36).slice(2,7),
+    division, project, task, discipline, assignee, priority,
+    startDate: addDays(deadline,-5), deadline, status,
+    progress: {Open:0,'In Progress':40,Completed:100,'On Hold':20,Cancelled:0}[status] ?? 0,
+    notes:'', decision:'', meetingRef:'', attachmentLink:'', lastEditedBy: actingAs
+  }));
+
+  saveTasks();
+  render();
+  alert("Loaded " + tasks.length + " points across 4 divisions (Chemicals, General, Pharma, FMCG) and " + Object.values(PROJECTS_BY_DIVISION).flat().length + " projects.");
+}
+
+// ---------- INIT ----------
+populateProjectDropdownForDivision();
+loadTasks();
+</script>
+
+</body>
+</html>
